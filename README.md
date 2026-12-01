@@ -1,3 +1,17 @@
+# Synology-C3RB3R-Recovery
+
+Public recovery repository maintained by IAmLegionVaal, forked from [soimy/c3rb3r-rescue](https://github.com/soimy/c3rb3r-rescue).
+
+**Start with [our step-by-step recovery runbook](RECOVERY-RUNBOOK.md).** Read [our confirmed case status](OUR-RECOVERY.md) and [attribution/licensing](ATTRIBUTION.md).
+
+The owner reports successful recovery. The specific method, system details, counts and verification evidence are not yet documented. The upstream implementation and history are preserved; upstream case reports and published recovery material belong to their original authors and are not claims about our incident. No private incident artifacts or new keys are included.
+
+---
+
+## Retained upstream README
+
+The following is the original upstream README at ef18b9980cccfe8326b16557c6b48933a80e0c99; first-person claims below refer to upstream.
+
 # C3RB3R / .L0CK3D ransomware rescue
 
 English | [简体中文](README_CN.md)
