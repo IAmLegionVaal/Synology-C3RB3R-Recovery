@@ -151,10 +151,7 @@ printf 'CAPTURE_EXIT=%s\n' "$?"
 The executable and whole-system context must also be preserved. If the verified PID still exists, copy the executable without executing it, to a **new** private evidence file; use a unique case directory and stop if that output already exists.
 
 ~~~sh
-sudo test ! -e /mnt/ir-evidence/CASE/encryptor.bin &&
-  sudo cp -L "/proc/VERIFIED_PID/exe" /mnt/ir-evidence/CASE/encryptor.bin
-sudo chmod 400 /mnt/ir-evidence/CASE/encryptor.bin
-sudo sha256sum /mnt/ir-evidence/CASE/encryptor.bin
+sudo sh -c 'umask 077; set -C; cat /proc/"$1"/exe > "$2" && chmod 400 "$2" && sha256sum "$2"' sh VERIFIED_PID /mnt/ir-evidence/CASE/encryptor.bin
 ~~~
 
 Record the acquisition time, device, tool version, original executable identity and digest. Preserve /proc/iomem, actual swap information, mounts and acquisition receipts on independent evidence media. A live capture can alter memory state and can lack swapped, inaccessible or unmapped pages.
@@ -177,12 +174,18 @@ test ! -e /analysis/process-copy &&
 The authorized analyst needs read access to the working copy, not expanded permissions on original evidence. Compare every region with the recorded digests in capture.json and retain the original receipts; the extractor also validates digests of required regions. Generate independent SHA-256 manifests for source and working copy, for example:
 
 ~~~sh
-sudo sh -c 'cd /mnt/ir-evidence/CASE/process-new && find . -type f -exec sha256sum {} \; | LC_ALL=C sort' > /analysis/private/source.sha256
-sudo sh -c 'cd /analysis/process-copy && find . -type f -exec sha256sum {} \; | LC_ALL=C sort' > /analysis/private/copy.sha256
+sudo bash -o pipefail -c 'cd /mnt/ir-evidence/CASE/process-new && find . -type f -exec sha256sum {} + | LC_ALL=C sort' > /analysis/private/source.sha256
+sudo bash -o pipefail -c 'cd /analysis/process-copy && find . -type f -exec sha256sum {} + | LC_ALL=C sort' > /analysis/private/copy.sha256
 diff -u /analysis/private/source.sha256 /analysis/private/copy.sha256
 ~~~
 
-Expected: no diff for an unchanged transfer. Review permission or read errors separately. Hash equivalence verifies transfer, not completeness of RAM acquisition. Record UTC times, identities, hashes and transfer method privately.
+Expected: both manifest commands succeed, and diff exits 0 with no differences. Review permission or read errors separately. Hash equivalence verifies transfer, not completeness of RAM acquisition. Record UTC times, identities, hashes and transfer method privately. If the copy is root-owned, and it is a verified dedicated working directory containing only the expected regular collector files/directories, grant the designated analyst ownership of the working copy only (not the original evidence):
+
+~~~sh
+sudo chown -hR "$(id -u):$(id -g)" /analysis/process-copy
+~~~
+
+Keep restrictive existing modes; do not make the evidence world-readable.
 
 ## 7. Set up the analysis workstation
 
@@ -230,7 +233,16 @@ Expected: 48. This is only a structural candidate. It is not verified until full
 
 ## 9. Inspect encrypted file copies
 
-Prepare independent working copies of representative encrypted files on /analysis/copies using an approved evidence-copy procedure. Keep original ciphertext unchanged, and verify the source/copy digests. Choose multiple file sizes and formats, preferably with known same-version originals.
+Prepare independent working copies of representative encrypted files on /analysis/copies using an approved evidence-copy procedure. Keep original ciphertext unchanged, and verify the source/copy digests. Choose multiple file sizes and formats, preferably with known same-version originals. For example, on the clean workstation after confirming an authorized read-only evidence mount, use a new destination in the private working directory:
+
+~~~sh
+umask 077
+test ! -e /analysis/copies/example.tar.L0CK3D &&
+  cp -- /mnt/ir-evidence/CASE/ciphertext/example.tar.L0CK3D /analysis/copies/example.tar.L0CK3D
+sha256sum /mnt/ir-evidence/CASE/ciphertext/example.tar.L0CK3D /analysis/copies/example.tar.L0CK3D
+~~~
+
+Stop on copy errors or differing digests; do not overwrite an existing file. The source path is illustrative and must refer to already preserved evidence, not a writable production share.
 
 ~~~sh
 .venv/bin/python "$SCRIPTS/inspect_footer.py" \
